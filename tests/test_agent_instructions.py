@@ -6,6 +6,7 @@ its reason. Not caught here: files outside these lists, and a passage in a
 shared file that is meant for one agent. Review has to catch those.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -16,10 +17,14 @@ SKILL_DIRS = (".claude/skills", ".agents/skills")
 # Skill name -> why it is on one side only, or differs between the two.
 SKILL_DIFFERENCES: dict[str, str] = {}
 
-# Instruction files every agent loads.
+# Instruction files both agents load. Measured for Claude Code and Antigravity:
+# https://github.com/Ciemaar/AgenticRulesAndTools/issues/688
 SHARED_FILES: list[str] = ["AGENTS.md"]
 
-# Paths that, if present, are loaded by only one agent.
+# Paths that must be matched or recorded if present, because at most one agent is
+# known to load them. CLAUDE.md and GEMINI.md are measured (issue above); the
+# .claude paths are from Claude Code's documentation. Antigravity did not load
+# .agents/rules files without frontmatter; with frontmatter is untested.
 SINGLE_AGENT_PATHS: list[str] = [
     "CLAUDE.md",
     ".claude/CLAUDE.md",
@@ -27,6 +32,9 @@ SINGLE_AGENT_PATHS: list[str] = [
     "GEMINI.md",
     ".agents/rules",
 ]
+
+# If either exists, Claude Code reads it instead of AGENTS.md by default.
+CLAUDE_FILES = ("CLAUDE.md", ".claude/CLAUDE.md")
 
 # Path from SINGLE_AGENT_PATHS -> why only one agent gets it.
 FILE_DIFFERENCES: dict[str, str] = {}
@@ -90,9 +98,22 @@ def file_problems(
     return problems
 
 
+def hidden_agents_md_problems(root: Path) -> list[str]:
+    """List Claude files that stop Claude reading AGENTS.md without including it."""
+    shared = (root / "AGENTS.md").read_text()
+    return [
+        f"hides AGENTS.md from Claude, import it with @: {name}"
+        for name in CLAUDE_FILES
+        if (root / name).is_file()
+        and (text := (root / name).read_text()) != shared
+        and not re.search(r"(?<!\S)@\S*AGENTS\.md", text)
+    ]
+
+
 def test_repository_instructions_match():
     assert skill_problems(ROOT, SKILL_DIFFERENCES) == []
     assert file_problems(ROOT, FILE_DIFFERENCES, MATCHED_FILES) == []
+    assert hidden_agents_md_problems(ROOT) == []
 
 
 @pytest.mark.parametrize("agents_text", [None, "other"])
@@ -132,3 +153,18 @@ def test_instruction_file_problems(tmp_path: Path):
     assert file_problems(tmp_path, {"CLAUDE.md": "why"}, {}) == [
         "stale file record, no longer differs: CLAUDE.md"
     ]
+
+
+@pytest.mark.parametrize("name", CLAUDE_FILES)
+def test_claude_file_must_not_hide_agents_md(tmp_path: Path, name: str):
+    (tmp_path / "AGENTS.md").write_text("shared")
+    assert hidden_agents_md_problems(tmp_path) == []
+    (tmp_path / name).parent.mkdir(exist_ok=True)
+    (tmp_path / name).write_text("claude only")
+    assert hidden_agents_md_problems(tmp_path) == [
+        f"hides AGENTS.md from Claude, import it with @: {name}"
+    ]
+    (tmp_path / name).write_text("@AGENTS.md\n\nclaude only")
+    assert hidden_agents_md_problems(tmp_path) == []
+    (tmp_path / name).write_text("shared")
+    assert hidden_agents_md_problems(tmp_path) == []
