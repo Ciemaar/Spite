@@ -33,7 +33,6 @@ The plugin brings dispatch; CLI ok. Delegation is optional: plans, prompts and r
 The paths whose modification escalates to a human regardless of test results.
 
 - `src/spite/ingest.py` — handles the GitHub token; filters source for the clean-room boundary
-- `src/spite/main.py` — loads settings from `.env`; runs git subprocesses
 - `.env` — local settings and possible secrets; ignored by git, must never be committed
 - `.github/workflows/` — CI configuration
 - `.pre-commit-config.yaml` — check configuration
