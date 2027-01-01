@@ -26,13 +26,17 @@ Format Markdown through the hook, not `uv run mdformat`, which lacks the plugins
 
 How a unit prompt reaches an implementing agent.
 
-The plugin brings dispatch; CLI ok. Delegation is optional: plans, prompts and reports work without it.
+`agent-repo-tools prompt-repos Ciemaar/Spite --prompt-file prompts/<N>-NN-<slug>.md`
+
+The plugin brings dispatch; CLI ok. This starts an Antigravity remote agent, and needs `agy` and `Ciemaar/Spite` connected as an Antigravity project of that name. Delegation is optional: plans, prompts and reports work without it.
 
 ## 3. The sensitive-path list
 
 The paths whose modification escalates to a human regardless of test results.
 
 - `src/spite/ingest.py` — handles the GitHub token; filters source for the clean-room boundary
+- `src/spite/generator.py` — writes model-generated files to disk; contains the path-traversal check
+- `src/spite/packager.py` — creates local repositories and runs git
 - `.env` — local settings and possible secrets; ignored by git, must never be committed
 - `.github/workflows/` — CI configuration
 - `.pre-commit-config.yaml` — check configuration
