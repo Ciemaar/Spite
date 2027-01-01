@@ -115,8 +115,11 @@ class IngestionManager:
                     ):
                         logger.warning(f"Skipping local/private IP for URL: {url}")
                         continue
-                except Exception:
-                    pass
+                except OSError as e:
+                    # Without an address the check above cannot be made, so do
+                    # not fetch: the client might still resolve the name.
+                    logger.warning(f"Skipping unresolvable URL {url}: {e}")
+                    continue
 
                 resp = await self.client.get(url)
                 if resp.status_code == 200:
