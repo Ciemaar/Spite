@@ -41,3 +41,7 @@ This repository (Spite) contains rules for AI Agents working on the codebase. Pl
 - **Phase 1:** Generates a `.zip` file with 8 specific files (like `SYSTEM_OVERVIEW.md`), including implementation plans and improvement suggestions.
 - **Phase 2:** Produces a fully implemented local Git working directory via the Clean agent.
 - **Phase 3:** Produces an enhanced local Git directory that iteratively applies improvements (including API and behavioral changes).
+
+## 7. Reports Before Pull Requests
+
+- **Report at PR open:** When implementing a unit of work, write and commit its report before opening the pull request. Copy `reports/TEMPLATE.md` to `reports/<N>-NN-<slug>.md`, named to match the unit's prompt, and complete Part 1 only; the reviewer writes Part 2. A pull request without its report is incomplete.
