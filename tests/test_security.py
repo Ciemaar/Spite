@@ -1,6 +1,6 @@
 import tempfile
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -52,3 +52,16 @@ async def test_ssrf_prevention():
     # Try file protocol
     results = await manager.fetch_urls(["file:///etc/passwd"])
     assert len(results) == 0
+
+
+@pytest.mark.asyncio
+async def test_unresolvable_host_is_not_fetched():
+    manager = IngestionManager()
+    manager.client = MagicMock()
+    manager.client.get = AsyncMock()
+
+    with patch("socket.gethostbyname", side_effect=OSError("no such host")):
+        results = await manager.fetch_urls(["http://unresolvable.example/"])
+
+    assert results == {}
+    manager.client.get.assert_not_called()
